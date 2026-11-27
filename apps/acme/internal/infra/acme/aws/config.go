@@ -30,16 +30,16 @@ type acmeConfig struct {
 }
 
 type awsConfig struct {
-	Account   string                `mapstructure:"account" validate:"required,notblank"`
-	Accesskey string                `mapstructure:"access-key" validate:"required,notblank"`
-	Region    string                `mapstructure:"region" validate:"required,notblank"`
-	SecretKey string                `mapstructure:"secret-key" validate:"required,notblank"`
-	Domains   []route53DomainConfig `mapstructure:"domains" validate:"required,gt=0,dive"`
+	Account   string `mapstructure:"account" validate:"required,notblank"`
+	Accesskey string `mapstructure:"access-key" validate:"required,notblank"`
+	SecretKey string `mapstructure:"secret-key" validate:"required,notblank"`
+	Region    string `mapstructure:"region" validate:"required,notblank"`
+	Zones     []zone `mapstructure:"zones" validate:"required"`
 }
 
-type route53DomainConfig struct {
-	FQDN   string `mapstructure:"name" validate:"required,fqdn"`
-	ZoneID string `mapstructure:"zone-id" validate:"required,notblank"`
+type zone struct {
+	ID      string   `mapstructure:"zone-id" validate:"required,notblank"`
+	Domains []string `validate:"required,min=1,dive,fqdn"`
 }
 
 type awsCredentials struct {
@@ -98,13 +98,16 @@ func validateConfig(data *acmeConfig) error {
 func (aa awsConfig) getCredentials(domain string) (*awsCredentials, error) {
 	credentials := &awsCredentials{}
 
-	for _, aaDomain := range aa.Domains {
-		if aaDomain.FQDN == domain {
-			credentials.accessKey = aa.Accesskey
-			credentials.secretKey = aa.SecretKey
-			credentials.region = aa.Region
-			credentials.zoneID = aaDomain.ZoneID
-			return credentials, nil
+	for index, zone := range aa.Zones {
+		for _, zDomain := range zone.Domains {
+			if zDomain == domain {
+				credentials.accessKey = aa.Accesskey
+				credentials.secretKey = aa.SecretKey
+				credentials.region = aa.Region
+				credentials.zoneID = aa.Zones[index].ID
+				return credentials, nil
+			}
+
 		}
 	}
 

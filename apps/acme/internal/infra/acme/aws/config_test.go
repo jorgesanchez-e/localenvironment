@@ -45,10 +45,10 @@ func Test_ReadConfig(t *testing.T) {
 							SecretKey: "some-secret-key",
 							Accesskey: "some-access-key",
 							Region:    "some-region",
-							Domains: []route53DomainConfig{
+							Zones: []zone{
 								{
-									FQDN:   "www.myawesomedomain.net",
-									ZoneID: "zoneid-01",
+									ID:      "zoneid-01",
+									Domains: []string{"www.myawesomedomain.net"},
 								},
 							},
 						},
@@ -64,10 +64,10 @@ func Test_ReadConfig(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								ID:      "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
 							},
 						},
 					},
@@ -131,10 +131,10 @@ func Test_validateConfig(t *testing.T) {
 						Accesskey: "some-access-key",
 						Region:    "some-region",
 						SecretKey: "some-secret-key",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "test.myawsomedomain.net",
-								ZoneID: "zone01",
+								ID:      "zone01",
+								Domains: []string{"test.myawsomedomain.net"},
 							},
 						},
 					},
@@ -153,10 +153,10 @@ func Test_validateConfig(t *testing.T) {
 						Accesskey: "some-access-key",
 						Region:    "some-region",
 						SecretKey: "some-secret-key",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "test.myawsomedomain.net",
-								ZoneID: "zone01",
+								ID:      "zone01",
+								Domains: []string{"test.myawsomedomain.net"},
 							},
 						},
 					},
@@ -210,10 +210,10 @@ func Test_getCredentials(t *testing.T) {
 				Accesskey: "access-key",
 				Region:    "region",
 				SecretKey: "secret-key",
-				Domains: []route53DomainConfig{
+				Zones: []zone{
 					{
-						FQDN:   "www.myawesomedomain.com",
-						ZoneID: "zone-01",
+						ID:      "zone-01",
+						Domains: []string{"www.myawesomedomain.com"},
 					},
 				},
 			},
@@ -228,10 +228,10 @@ func Test_getCredentials(t *testing.T) {
 				Accesskey: "access-key",
 				Region:    "region",
 				SecretKey: "secret-key",
-				Domains: []route53DomainConfig{
+				Zones: []zone{
 					{
-						FQDN:   "www.myawesomedomain.com",
-						ZoneID: "zone-01",
+						ID:      "zone-01",
+						Domains: []string{"www.myawesomedomain.com"},
 					},
 				},
 			},
@@ -256,6 +256,3 @@ func Test_getCredentials(t *testing.T) {
 		})
 	}
 }
-
-//5513276544 -> 0321
-//28752550

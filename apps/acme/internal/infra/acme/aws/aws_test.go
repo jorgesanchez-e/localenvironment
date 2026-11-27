@@ -103,10 +103,10 @@ func Test_New(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								ID:      "www.myawesomedomain.net",
+								Domains: []string{"zoneid-01"},
 							},
 						},
 					}},
@@ -133,10 +133,10 @@ func Test_New(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -155,10 +155,10 @@ func Test_New(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -178,10 +178,10 @@ func Test_New(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -292,10 +292,10 @@ func Test_Upsert(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -315,10 +315,10 @@ func Test_Upsert(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -340,10 +340,10 @@ func Test_Upsert(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -367,10 +367,10 @@ func Test_Upsert(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -394,10 +394,10 @@ func Test_Upsert(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -419,10 +419,10 @@ func Test_Upsert(t *testing.T) {
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},

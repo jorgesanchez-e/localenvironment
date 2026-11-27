@@ -81,8 +81,8 @@ func New(ctx context.Context, cnf Configurator) (*Driver, error) {
 		driver.awsAccounts[index].Accesskey = acct.Accesskey
 		driver.awsAccounts[index].SecretKey = acct.SecretKey
 		driver.awsAccounts[index].Region = acct.Region
-		driver.awsAccounts[index].Domains = make([]route53DomainConfig, len(acct.Domains))
-		copy(driver.awsAccounts[index].Domains, acct.Domains)
+		driver.awsAccounts[index].Zones = make([]zone, len(acct.Zones))
+		copy(driver.awsAccounts[index].Zones, acct.Zones)
 	}
 
 	tempClient, err := newClientBuilder(&driver.user)()
