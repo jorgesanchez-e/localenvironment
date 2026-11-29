@@ -155,14 +155,19 @@ func TestSetCertificate(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		cert := NewCert("example.com")
-		err := cert.SetCertificate(tc.certificate)
 		expectedErr := tc.expectedErr
 		expectedCert := tc.expectedCert
 
 		t.Run(tc.testName, func(t *testing.T) {
+			cert := NewCert("example.com")
+			err := cert.SetCertificate(tc.certificate)
+
 			assert.ErrorIs(t, err, expectedErr, "Expected error does not match the actual error")
 			assert.Equal(t, expectedCert, cert, "Expected Cert does not match the actual Cert")
+
+			if expectedErr == nil {
+				assert.Equal(t, expectedCert.Certificate(), cert.Certificate())
+			}
 		})
 	}
 }
@@ -203,14 +208,19 @@ func TestSetPrivateKey(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		cert := NewCert("example.com")
-		err := cert.SetPrivateKey(tc.privateKey)
 		expectedErr := tc.expectedErr
 		expectedCert := tc.expectedCert
 
 		t.Run(tc.testName, func(t *testing.T) {
+			cert := NewCert("example.com")
+			err := cert.SetPrivateKey(tc.privateKey)
+
 			assert.ErrorIs(t, err, expectedErr, "Expected error does not match the actual error")
 			assert.Equal(t, expectedCert, cert, "Expected Cert does not match the actual Cert")
+
+			if expectedErr == nil {
+				assert.Equal(t, expectedCert.PrivateKey(), cert.PrivateKey())
+			}
 		})
 	}
 }
@@ -251,14 +261,19 @@ func TestSetIssuerCertificate(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		cert := NewCert("example.com")
-		err := cert.SetIssuerCertificate(tc.issuerCert)
 		expectedErr := tc.expectedErr
 		expectedCert := tc.expectedCert
 
 		t.Run(tc.testName, func(t *testing.T) {
+			cert := NewCert("example.com")
+			err := cert.SetIssuerCertificate(tc.issuerCert)
+
 			assert.ErrorIs(t, err, expectedErr, "Expected error does not match the actual error")
 			assert.Equal(t, expectedCert, cert, "Expected Cert does not match the actual Cert")
+
+			if expectedErr == nil {
+				assert.Equal(t, expectedCert.Issuer(), cert.Issuer())
+			}
 		})
 	}
 }
@@ -299,14 +314,18 @@ func TestSetCSR(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		cert := NewCert("example.com")
-		err := cert.SetCSR(tc.csr)
 		expectedErr := tc.expectedErr
 		expectedCert := tc.expectedCert
 
 		t.Run(tc.testName, func(t *testing.T) {
+			cert := NewCert("example.com")
+			err := cert.SetCSR(tc.csr)
+
 			assert.ErrorIs(t, err, expectedErr, "Expected error does not match the actual error")
 			assert.Equal(t, expectedCert, cert, "Expected Cert does not match the actual Cert")
+			if expectedErr == nil {
+				assert.Equal(t, expectedCert.CSR(), cert.CSR())
+			}
 		})
 	}
 }
@@ -410,6 +429,76 @@ func TestNeedsRenewal(t *testing.T) {
 
 			assert.ErrorIs(t, err, expectedErr, "Expected error does not match the actual error")
 			assert.Equal(t, expectedRenew, renew, "Expected NeedsRenewal result does not match the actual result")
+		})
+	}
+}
+
+func TestString(t *testing.T) {
+	// Fixed PEM-like data keeps the output deterministic. Base64 bodies include
+	// '+', '/' and '=' to make sure String does not escape them.
+	const (
+		certPEM   = "-----BEGIN CERTIFICATE-----\nYWJj+ZGVm/Zw==\n-----END CERTIFICATE-----\n"
+		keyPEM    = "-----BEGIN PRIVATE KEY-----\na2V5+ZGF0/YQ==\n-----END PRIVATE KEY-----\n"
+		issuerPEM = "-----BEGIN CERTIFICATE-----\naXNzdWVy\n-----END CERTIFICATE-----\n"
+		csrPEM    = "-----BEGIN CERTIFICATE REQUEST-----\nY3Ny\n-----END CERTIFICATE REQUEST-----\n"
+	)
+
+	expectedText := func(domain, certificate, privateKey string) string {
+		return "Certificate Info:\n" +
+			"\t\t \tDomain: " + domain + "\n" +
+			"\t\t \tCert-PEM: \n" +
+			"\t\t\t" + certificate + "\n" +
+			"\t\t \tPrivate-Key: \n" +
+			"\t\t\t" + privateKey
+	}
+
+	testCases := []struct {
+		testName string
+		cert     *Cert
+		expected string
+	}{
+		{
+			testName: "Test with zero value cert",
+			cert:     &Cert{},
+			expected: expectedText("", "", ""),
+		},
+		{
+			testName: "Test with domain only",
+			cert:     &Cert{domain: "example.com"},
+			expected: expectedText("example.com", "", ""),
+		},
+		{
+			testName: "Test with wildcard domain",
+			cert:     &Cert{domain: "*.example.com"},
+			expected: expectedText("*.example.com", "", ""),
+		},
+		{
+			testName: "Test with certificate only",
+			cert:     &Cert{domain: "example.com", certificate: []byte(certPEM)},
+			expected: expectedText("example.com", certPEM, ""),
+		},
+		{
+			testName: "Test with private key only",
+			cert:     &Cert{domain: "example.com", privateKey: []byte(keyPEM)},
+			expected: expectedText("example.com", "", keyPEM),
+		},
+		{
+			testName: "Test with all data omits url, issuer and csr",
+			cert: &Cert{
+				domain:            "example.com",
+				certURL:           "https://acme.example.com/cert/1",
+				privateKey:        []byte(keyPEM),
+				certificate:       []byte(certPEM),
+				issuerCertificate: []byte(issuerPEM),
+				csr:               []byte(csrPEM),
+			},
+			expected: expectedText("example.com", certPEM, keyPEM),
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.testName, func(t *testing.T) {
+			assert.Equal(t, tc.expected, tc.cert.String(), "Expected text does not match the actual text")
 		})
 	}
 }

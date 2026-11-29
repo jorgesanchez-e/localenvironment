@@ -34,7 +34,7 @@ func (app *App) Run(ctx context.Context) <-chan struct{} {
 	for index, domain := range app.domains {
 		ncert := certs.NewCert(domain)
 		if err := app.repo.Load(ctx, ncert); err != nil {
-			log.Errorf("app: unable to load cert info, domain:%q", err)
+			log.Errorf("app: unable to load cert info, domain:%q", domain)
 		}
 		tlsCerts[index] = ncert
 	}
@@ -49,31 +49,29 @@ func (app *App) Run(ctx context.Context) <-chan struct{} {
 }
 
 func (app *App) run(ctx context.Context, tlsCerts []*certs.Cert) {
-	log.Info("starting the application")
-	app.update(ctx, tlsCerts)
+	log.Infof("starting the application, number of certs to maintain:%d", len(tlsCerts))
 
 	for {
-		tCtx, tCancel := getNextContextWithTimeOut(ctx)
+		appCtx, appCancel := context.WithTimeout(ctx, time.Minute*10)
+		app.update(appCtx, tlsCerts)
+		appCancel()
+
+		nextCtx, nextCancel := getNextContextWithTimeOut(ctx)
 
 		select {
 		case <-ctx.Done():
-			tCancel()
+			nextCancel()
 			return
-
-		case <-tCtx.Done():
-			appCtx, appCancel := context.WithTimeout(ctx, time.Minute*10)
-			app.update(appCtx, nil)
-			appCancel()
+		case <-nextCtx.Done():
+			nextCancel()
 		}
-
-		tCancel()
 	}
 }
 
 func (app *App) update(ctx context.Context, tlsCerts []*certs.Cert) {
 	log.Info("app: getting certificates")
 	if err := app.driver.Upsert(ctx, tlsCerts); err != nil {
-		log.Errorf("app: driver error:%q", err)
+		log.Errorf("app: driver upsert error:%q", err)
 	}
 
 	for _, c := range tlsCerts {

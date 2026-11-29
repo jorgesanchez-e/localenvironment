@@ -4,8 +4,8 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"html/template"
 	"strings"
+	"text/template"
 	"time"
 )
 
