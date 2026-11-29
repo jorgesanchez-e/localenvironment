@@ -39,6 +39,7 @@ func Test_ReadConfig(t *testing.T) {
 				data: map[string]any{
 					"email":       "admin@mydomain.com",
 					"primary_key": "some-primary-key",
+					"environment": "testing",
 					"aws": []awsConfig{
 						{
 							Account:   "some-account",
@@ -56,8 +57,9 @@ func Test_ReadConfig(t *testing.T) {
 				},
 			},
 			expectedConfig: &acmeConfig{
-				Email:      "admin@mydomain.com",
-				PrimaryKey: "some-primary-key",
+				Email:       "admin@mydomain.com",
+				PrimaryKey:  "some-primary-key",
+				Environment: "testing",
 				AWSConf: []awsConfig{
 					{
 						Account:   "some-account",
@@ -123,8 +125,9 @@ func Test_validateConfig(t *testing.T) {
 		{
 			name: "normal-test",
 			input: &acmeConfig{
-				Email:      "admin@myawsomedomain.net",
-				PrimaryKey: "primary-key",
+				Email:       "admin@myawsomedomain.net",
+				PrimaryKey:  "primary-key",
+				Environment: "testing",
 				AWSConf: []awsConfig{
 					{
 						Account:   "some-account",

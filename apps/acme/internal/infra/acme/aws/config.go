@@ -24,9 +24,10 @@ type Configurator interface {
 }
 
 type acmeConfig struct {
-	Email      string      `mapstructure:"email" validate:"required,email"`
-	PrimaryKey string      `mapstructure:"primary_key" validate:"required"`
-	AWSConf    []awsConfig `mapstructure:"aws" validate:"required,gt=0,dive"`
+	Email       string      `mapstructure:"email" validate:"required,email"`
+	PrimaryKey  string      `mapstructure:"primary_key" validate:"required"`
+	AWSConf     []awsConfig `mapstructure:"aws" validate:"required,gt=0,dive"`
+	Environment string      `mapstructure:"environment" validate:"required,oneof=testing production"`
 }
 
 type awsConfig struct {

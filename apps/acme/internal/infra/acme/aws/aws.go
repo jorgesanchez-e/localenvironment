@@ -18,10 +18,6 @@ import (
 	"github.com/jorgesanchez-e/localenvironment/apps/acme/internal/domain/certs"
 )
 
-const (
-	staging bool = true
-)
-
 var (
 	ErrParsingPrivateKey       = errors.New("aws-lego: parsing primary key")
 	ErrAcmeLegoClient          = errors.New("aws-lego: creating acme lego client")
@@ -33,6 +29,8 @@ var (
 	ErrSettingPK               = errors.New("setting private key")
 	ErrSettingIssuer           = errors.New("setting issuer")
 	ErrSettingCSR              = errors.New("setting csr")
+
+	staging bool = true
 )
 
 // newClientBuilder is a package variable so tests can replace the real lego client builder.
@@ -101,6 +99,10 @@ func New(ctx context.Context, cnf Configurator) (*Driver, error) {
 		key:     primaryKey,
 	}
 	driver.clientBuilder = newClientBuilder(&driver.user)
+
+	if config.Environment != "testing" {
+		staging = false
+	}
 
 	return driver, nil
 }

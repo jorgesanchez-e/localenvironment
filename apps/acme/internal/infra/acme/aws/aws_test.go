@@ -98,6 +98,7 @@ func Test_New(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -128,6 +129,7 @@ func Test_New(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": "no-real-primary-key",
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -150,6 +152,7 @@ func Test_New(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -172,6 +175,7 @@ func Test_New(t *testing.T) {
 			testCnf: &testConfigurator{
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
+					"environment": "testing",
 					"primary_key": primaryKey,
 					"aws": []awsConfig{{
 						Account:   "some-account",
@@ -287,6 +291,7 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -310,6 +315,7 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -335,6 +341,7 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -362,6 +369,7 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -389,6 +397,7 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
@@ -414,6 +423,7 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
