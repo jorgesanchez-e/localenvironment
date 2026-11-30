@@ -46,3 +46,7 @@ func (s *Service) Load(ctx context.Context, cert *certs.Cert) error {
 func (s *Service) Save(ctx context.Context, cert *certs.Cert) error {
 	return s.driver.Save(ctx, cert)
 }
+
+func (s *Service) List(ctx context.Context) ([]certs.Cert, error) {
+	return s.driver.List(ctx)
+}

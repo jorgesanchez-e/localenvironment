@@ -138,10 +138,6 @@ func (d *Driver) Upsert(ctx context.Context, certificates []*certs.Cert) error {
 	return errors.Join(errs...)
 }
 
-func (d *Driver) Revoke(ctx context.Context, cert []*certs.Cert) error {
-	return nil
-}
-
 func (d *Driver) getCertificate(ctx context.Context, c *certs.Cert) (*certificate.Resource, error) {
 	var client acmeClient
 	var credentials *awsCredentials

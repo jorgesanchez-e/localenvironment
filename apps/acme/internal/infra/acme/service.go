@@ -85,7 +85,3 @@ func (s *Service) Upsert(ctx context.Context, certificates []*certs.Cert) error 
 
 	return err
 }
-
-func (s *Service) Revoke(ctx context.Context, certs []*certs.Cert) error {
-	return nil
-}

@@ -1,4 +1,4 @@
-package app
+package certdriver
 
 import (
 	"context"
@@ -95,6 +95,10 @@ func (mr *mockRepo) Load(ctx context.Context, cert *certs.Cert) error {
 	}
 
 	return nil
+}
+
+func (mr *mockRepo) List(ctx context.Context) ([]certs.Cert, error) {
+	return nil, nil
 }
 
 func Test_New(t *testing.T) {
