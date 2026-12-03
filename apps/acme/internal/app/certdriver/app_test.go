@@ -359,7 +359,7 @@ func Test_Run(t *testing.T) {
 	}
 }
 
-// UNIT TESTS HELPES
+// UNIT TESTS HELPERS
 func captureLogs(t *testing.T, level log.Level) *logtest.Hook {
 	t.Helper()
 
