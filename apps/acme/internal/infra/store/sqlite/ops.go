@@ -19,6 +19,32 @@ type certificate struct {
 	UpdateAt    time.Time
 }
 
+func (c certificate) translate() (certs.Cert, error) {
+	if c.Domain == "" {
+		return certs.Cert{}, fmt.Errorf("sqlite: unable to translate certificate")
+	}
+
+	cc := certs.NewCert(c.Domain)
+
+	if err := cc.SetCertificate(c.Certificate); err != nil {
+		return certs.Cert{}, fmt.Errorf("sqlite: unable to set certificate in translation for domain:%q", c.Domain)
+	}
+
+	if err := cc.SetPrivateKey(c.PK); err != nil {
+		return certs.Cert{}, fmt.Errorf("sqlite: unable to set private key in translation for domain:%q", c.Domain)
+	}
+
+	if err := cc.SetIssuerCertificate(c.Issuer); err != nil {
+		return certs.Cert{}, fmt.Errorf("sqlite: unable to set issuer in translation for domain:%q", c.Domain)
+	}
+
+	if err := cc.SetCSR(c.CSR); err != nil {
+		return certs.Cert{}, fmt.Errorf("sqlite: unable to set csr in translation for domain:%q", c.Domain)
+	}
+
+	return *cc, nil
+}
+
 func (d *Driver) Load(ctx context.Context, cert *certs.Cert) (err error) {
 	loadCert := certificate{Domain: cert.Domain()}
 	query := "SELECT certificate, private_key, issuer_certificate, csr FROM certs WHERE domain = ?"
@@ -102,4 +128,46 @@ func (d *Driver) Save(ctx context.Context, cert *certs.Cert) (err error) {
 	}
 
 	return nil
+}
+
+func (d *Driver) List(ctx context.Context) ([]certs.Cert, error) {
+	const query = `
+	SELECT domain, certificate, private_key, issuer_certificate, csr
+	FROM certs
+	WHERE length(certificate) > 0
+	  AND length(private_key) > 0
+	  AND length(issuer_certificate) > 0
+	ORDER BY domain
+	`
+
+	rows, err := d.db.QueryContext(ctx, query)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("sqlite: unable to list certificates, error:%q", err)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("sqlite: unable to iterate over certificates, error:%q", err)
+	}
+
+	list := make([]certs.Cert, 0)
+	for rows.Next() {
+		c := certificate{}
+
+		if err := rows.Scan(&c.Domain, &c.Certificate, &c.PK, &c.Issuer, &c.CSR); err != nil {
+			return nil, fmt.Errorf("sqlite: unable to scan certificate, error:%q", err)
+		} else {
+			crt, err := c.translate()
+			if err != nil {
+				return nil, err
+			}
+
+			list = append(list, crt)
+		}
+	}
+
+	return list, nil
 }

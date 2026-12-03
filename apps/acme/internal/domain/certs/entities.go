@@ -4,8 +4,8 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"html/template"
 	"strings"
+	"text/template"
 	"time"
 )
 
@@ -19,6 +19,7 @@ var (
 	ErrInvalidPK        = fmt.Errorf("invalid private key")
 	ErrEmptyCert        = fmt.Errorf("empty cert")
 	ErrParseCert        = fmt.Errorf("failed to parse certificate")
+	ErrInvalidDate      = fmt.Errorf("invalid date")
 )
 
 type Cert struct {
@@ -58,6 +59,42 @@ func (c *Cert) Issuer() []byte {
 
 func (c *Cert) CSR() []byte {
 	return c.csr
+}
+
+func (c *Cert) NotAfter() (time.Time, error) {
+	block, _ := pem.Decode(c.certificate)
+	if block == nil || block.Type != "CERTIFICATE" {
+		return time.Time{}, ErrInvalidCert
+	}
+
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return time.Time{}, ErrParseCert
+	}
+
+	if cert.NotAfter.IsZero() {
+		return time.Time{}, ErrInvalidDate
+	}
+
+	return cert.NotAfter, nil
+}
+
+func (c *Cert) NotBefore() (time.Time, error) {
+	block, _ := pem.Decode(c.certificate)
+	if block == nil || block.Type != "CERTIFICATE" {
+		return time.Time{}, ErrInvalidCert
+	}
+
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return time.Time{}, ErrParseCert
+	}
+
+	if cert.NotBefore.IsZero() {
+		return time.Time{}, ErrInvalidDate
+	}
+
+	return cert.NotBefore, nil
 }
 
 func (c *Cert) SetCertificate(cert []byte) error {
@@ -113,14 +150,9 @@ func (c *Cert) NeedsRenewal(daysBefore *uint8) (bool, error) {
 		return false, ErrEmptyCert
 	}
 
-	block, _ := pem.Decode(c.certificate)
-	if block == nil || block.Type != "CERTIFICATE" {
-		return false, ErrInvalidCert
-	}
-
-	cert, err := x509.ParseCertificate(block.Bytes)
+	noAfter, err := c.NotAfter()
 	if err != nil {
-		return false, ErrParseCert
+		return false, err
 	}
 
 	if daysBefore == nil || *daysBefore == 0 {
@@ -130,8 +162,7 @@ func (c *Cert) NeedsRenewal(daysBefore *uint8) (bool, error) {
 		*daysBefore = limitDaysDefault
 	}
 
-	limitRenewalDate := cert.NotAfter.Add(-time.Duration(*daysBefore) * 24 * time.Hour)
-
+	limitRenewalDate := noAfter.Add(-time.Duration(*daysBefore) * 24 * time.Hour)
 	if time.Now().Before(limitRenewalDate) {
 		return false, nil
 	}

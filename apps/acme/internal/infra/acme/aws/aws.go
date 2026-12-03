@@ -18,10 +18,6 @@ import (
 	"github.com/jorgesanchez-e/localenvironment/apps/acme/internal/domain/certs"
 )
 
-const (
-	staging bool = true
-)
-
 var (
 	ErrParsingPrivateKey       = errors.New("aws-lego: parsing primary key")
 	ErrAcmeLegoClient          = errors.New("aws-lego: creating acme lego client")
@@ -33,6 +29,8 @@ var (
 	ErrSettingPK               = errors.New("setting private key")
 	ErrSettingIssuer           = errors.New("setting issuer")
 	ErrSettingCSR              = errors.New("setting csr")
+
+	staging bool = true
 )
 
 // newClientBuilder is a package variable so tests can replace the real lego client builder.
@@ -81,8 +79,8 @@ func New(ctx context.Context, cnf Configurator) (*Driver, error) {
 		driver.awsAccounts[index].Accesskey = acct.Accesskey
 		driver.awsAccounts[index].SecretKey = acct.SecretKey
 		driver.awsAccounts[index].Region = acct.Region
-		driver.awsAccounts[index].Domains = make([]route53DomainConfig, len(acct.Domains))
-		copy(driver.awsAccounts[index].Domains, acct.Domains)
+		driver.awsAccounts[index].Zones = make([]zone, len(acct.Zones))
+		copy(driver.awsAccounts[index].Zones, acct.Zones)
 	}
 
 	tempClient, err := newClientBuilder(&driver.user)()
@@ -101,6 +99,10 @@ func New(ctx context.Context, cnf Configurator) (*Driver, error) {
 		key:     primaryKey,
 	}
 	driver.clientBuilder = newClientBuilder(&driver.user)
+
+	if config.Environment != "testing" {
+		staging = false
+	}
 
 	return driver, nil
 }
@@ -134,10 +136,6 @@ func (d *Driver) Upsert(ctx context.Context, certificates []*certs.Cert) error {
 	wg.Wait()
 
 	return errors.Join(errs...)
-}
-
-func (d *Driver) Revoke(ctx context.Context, cert []*certs.Cert) error {
-	return nil
 }
 
 func (d *Driver) getCertificate(ctx context.Context, c *certs.Cert) (*certificate.Resource, error) {

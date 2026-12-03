@@ -20,14 +20,13 @@ Go application ([apps/acme](apps/acme)) that requests TLS certificates from Let'
 
 Implemented so far:
 
-- **Domain** ([internal/domain/certs](apps/acme/internal/domain/certs)): the `Cert` entity (domain, certificate, private key, issuer certificate and CSR), the logic that decides whether a certificate needs renewal (`NeedsRenewal`), and the `Driver` (issue/revoke) and `Repository` (save/load) interfaces.
+- **Domain** ([internal/domain/certs](apps/acme/internal/domain/certs)): the `Cert` entity (domain, certificate, private key, issuer certificate and CSR), the logic that decides whether a certificate needs renewal (`NeedsRenewal`), and the `Driver` (issue) and `Repository` (save/load) interfaces.
 - **ACME service** ([internal/infra/acme](apps/acme/internal/infra/acme)): picks the implementations based on the configuration and only sends empty certificates, or ones that need renewal, to be issued.
 - **AWS + lego driver** ([internal/infra/acme/aws](apps/acme/internal/infra/acme/aws)):
   - registers the ACME account with an email and a PEM private key;
   - supports several AWS accounts, each with its own domains and Route53 `zone-id`;
   - issues certificates in parallel (EC256 key, chain included);
   - validates the configuration with `go-playground/validator`.
-  - It currently points to the Let's Encrypt *staging* environment. Revocation (`Revoke`) is not implemented yet.
 - **Persistence** ([internal/infra/store](apps/acme/internal/infra/store)): stores certificates in **SQLite** (`modernc.org/sqlite`, no CGO). The `certs` table is created automatically on startup.
 - **Entry point** ([cmd/main.go](apps/acme/cmd/main.go)): loads the configuration, issues the certificates and saves them. For now it uses test domains hardcoded in the source.
 

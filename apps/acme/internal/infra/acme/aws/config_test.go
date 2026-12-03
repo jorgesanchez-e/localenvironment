@@ -39,16 +39,17 @@ func Test_ReadConfig(t *testing.T) {
 				data: map[string]any{
 					"email":       "admin@mydomain.com",
 					"primary_key": "some-primary-key",
+					"environment": "testing",
 					"aws": []awsConfig{
 						{
 							Account:   "some-account",
 							SecretKey: "some-secret-key",
 							Accesskey: "some-access-key",
 							Region:    "some-region",
-							Domains: []route53DomainConfig{
+							Zones: []zone{
 								{
-									FQDN:   "www.myawesomedomain.net",
-									ZoneID: "zoneid-01",
+									ID:      "zoneid-01",
+									Domains: []string{"www.myawesomedomain.net"},
 								},
 							},
 						},
@@ -56,18 +57,19 @@ func Test_ReadConfig(t *testing.T) {
 				},
 			},
 			expectedConfig: &acmeConfig{
-				Email:      "admin@mydomain.com",
-				PrimaryKey: "some-primary-key",
+				Email:       "admin@mydomain.com",
+				PrimaryKey:  "some-primary-key",
+				Environment: "testing",
 				AWSConf: []awsConfig{
 					{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								ID:      "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
 							},
 						},
 					},
@@ -123,18 +125,19 @@ func Test_validateConfig(t *testing.T) {
 		{
 			name: "normal-test",
 			input: &acmeConfig{
-				Email:      "admin@myawsomedomain.net",
-				PrimaryKey: "primary-key",
+				Email:       "admin@myawsomedomain.net",
+				PrimaryKey:  "primary-key",
+				Environment: "testing",
 				AWSConf: []awsConfig{
 					{
 						Account:   "some-account",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
 						SecretKey: "some-secret-key",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "test.myawsomedomain.net",
-								ZoneID: "zone01",
+								ID:      "zone01",
+								Domains: []string{"test.myawsomedomain.net"},
 							},
 						},
 					},
@@ -153,10 +156,10 @@ func Test_validateConfig(t *testing.T) {
 						Accesskey: "some-access-key",
 						Region:    "some-region",
 						SecretKey: "some-secret-key",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "test.myawsomedomain.net",
-								ZoneID: "zone01",
+								ID:      "zone01",
+								Domains: []string{"test.myawsomedomain.net"},
 							},
 						},
 					},
@@ -210,10 +213,10 @@ func Test_getCredentials(t *testing.T) {
 				Accesskey: "access-key",
 				Region:    "region",
 				SecretKey: "secret-key",
-				Domains: []route53DomainConfig{
+				Zones: []zone{
 					{
-						FQDN:   "www.myawesomedomain.com",
-						ZoneID: "zone-01",
+						ID:      "zone-01",
+						Domains: []string{"www.myawesomedomain.com"},
 					},
 				},
 			},
@@ -228,10 +231,10 @@ func Test_getCredentials(t *testing.T) {
 				Accesskey: "access-key",
 				Region:    "region",
 				SecretKey: "secret-key",
-				Domains: []route53DomainConfig{
+				Zones: []zone{
 					{
-						FQDN:   "www.myawesomedomain.com",
-						ZoneID: "zone-01",
+						ID:      "zone-01",
+						Domains: []string{"www.myawesomedomain.com"},
 					},
 				},
 			},
@@ -256,6 +259,3 @@ func Test_getCredentials(t *testing.T) {
 		})
 	}
 }
-
-//5513276544 -> 0321
-//28752550

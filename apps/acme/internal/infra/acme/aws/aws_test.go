@@ -98,15 +98,16 @@ func Test_New(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								ID:      "www.myawesomedomain.net",
+								Domains: []string{"zoneid-01"},
 							},
 						},
 					}},
@@ -128,15 +129,16 @@ func Test_New(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": "no-real-primary-key",
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -150,15 +152,16 @@ func Test_New(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -172,16 +175,17 @@ func Test_New(t *testing.T) {
 			testCnf: &testConfigurator{
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
+					"environment": "testing",
 					"primary_key": primaryKey,
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -287,15 +291,16 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -310,15 +315,16 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -335,15 +341,16 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -362,15 +369,16 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -389,15 +397,16 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
@@ -414,15 +423,16 @@ func Test_Upsert(t *testing.T) {
 				value2Return: map[string]any{
 					"email":       "admin@myawesomedomain.net",
 					"primary_key": primaryKey,
+					"environment": "testing",
 					"aws": []awsConfig{{
 						Account:   "some-account",
 						SecretKey: "some-secret-key",
 						Accesskey: "some-access-key",
 						Region:    "some-region",
-						Domains: []route53DomainConfig{
+						Zones: []zone{
 							{
-								FQDN:   "www.myawesomedomain.net",
-								ZoneID: "zoneid-01",
+								Domains: []string{"www.myawesomedomain.net"},
+								ID:      "zoneid-01",
 							},
 						},
 					}},
