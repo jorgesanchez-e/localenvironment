@@ -123,8 +123,8 @@ func (s *Server) Run(ctx context.Context, ln net.Listener) <-chan struct{} {
 
 type crtResponse struct {
 	Domain    string    `json:"domain"`
-	NotAfter  time.Time `json:"noafter"`
-	CreatedAt time.Time `json:"created_at"`
+	NotAfter  time.Time `json:"not_after"`
+	CreatedAt time.Time `json:"not_before"`
 }
 
 func (s *Server) list(c *gin.Context) {
