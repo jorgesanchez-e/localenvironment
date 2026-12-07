@@ -47,32 +47,13 @@ func main() {
 }
 
 func setup(ctx context.Context) useCases {
-	log.SetFormatter(&log.TextFormatter{
-		FullTimestamp:   true,
-		TimestampFormat: "2006-01-02T15:04:05.000Z07:00",
-		DisableColors:   true},
-	)
-
-	log.SetLevel(log.DebugLevel)
-
 	cnf, err := config.New()
 	if err != nil {
 		log.Error(err)
 		os.Exit(-1)
 	}
 
-	logLevel := ""
-	if err = cnf.Get(logLevelKey, &logLevel); err != nil {
-		log.Error(err)
-		os.Exit(-1)
-	}
-
-	switch strings.ToLower(strings.Trim(logLevel, " ")) {
-	case "debug":
-		log.SetLevel(log.DebugLevel)
-	case "error":
-		log.SetLevel(log.ErrorLevel)
-	}
+	setLogs(cnf)
 
 	cnfDomains, err := domains.New(cnf)
 	if err != nil {
@@ -116,5 +97,32 @@ func setup(ctx context.Context) useCases {
 			WithWriteTimeOut(time.Second * 2).
 			WithShutDownTimeOut(time.Second * 4),
 		httpListener: listener,
+	}
+}
+
+type configurator interface {
+	Get(string, any) error
+}
+
+func setLogs(cnf configurator) {
+	log.SetFormatter(&log.TextFormatter{
+		FullTimestamp:   true,
+		TimestampFormat: "2006-01-02T15:04:05.000Z07:00",
+		DisableColors:   true},
+	)
+
+	log.SetLevel(log.DebugLevel)
+
+	logLevel := ""
+	if err := cnf.Get(logLevelKey, &logLevel); err != nil {
+		log.Error(err)
+		os.Exit(-1)
+	}
+
+	switch strings.ToLower(strings.Trim(logLevel, " ")) {
+	case "debug":
+		log.SetLevel(log.DebugLevel)
+	case "error":
+		log.SetLevel(log.ErrorLevel)
 	}
 }

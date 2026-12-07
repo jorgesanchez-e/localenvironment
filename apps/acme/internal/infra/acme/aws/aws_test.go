@@ -306,8 +306,8 @@ func Test_Upsert(t *testing.T) {
 					}},
 				},
 			},
+			clientBuilder: mockClientBuilder(&acmeClientMock{}, nil),
 			expectedError: nil,
-			clientBuilder: nil,
 		},
 		{
 			testName: "no-credentials-found-error",

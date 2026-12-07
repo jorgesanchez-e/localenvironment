@@ -142,16 +142,10 @@ func (d *Driver) List(ctx context.Context) ([]certs.Cert, error) {
 
 	rows, err := d.db.QueryContext(ctx, query)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, nil
-		}
-
 		return nil, fmt.Errorf("sqlite: unable to list certificates, error:%q", err)
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("sqlite: unable to iterate over certificates, error:%q", err)
-	}
+	defer rows.Close()
 
 	list := make([]certs.Cert, 0)
 	for rows.Next() {
@@ -167,6 +161,10 @@ func (d *Driver) List(ctx context.Context) ([]certs.Cert, error) {
 
 			list = append(list, crt)
 		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("sqlite: unable to iterate over certificates, error:%q", err)
 	}
 
 	return list, nil
