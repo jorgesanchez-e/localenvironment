@@ -13,6 +13,7 @@ var (
 	ErrUnsupportedStoreType      = errors.New("unsupported store type")
 	ErrInvalidConfiguration      = errors.New("invalid configuration data")
 	ErrInvalidConfigurationValue = errors.New("invalid configuration value")
+	ErrConfig                    = errors.New("config error")
 )
 
 type Configurator interface {
@@ -34,7 +35,7 @@ func readConfig(cfg Configurator) (*storeConfig, error) {
 	}
 
 	if err := cfg.Get(rootConfigKey, storeCfg); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w, error:%q", ErrConfig, err)
 	}
 
 	if err := validateConfig(storeCfg); err != nil {

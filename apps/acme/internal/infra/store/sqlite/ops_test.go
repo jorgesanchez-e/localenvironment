@@ -9,39 +9,21 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"fmt"
 	"math/big"
 	"path"
 	"testing"
+	"testing/cryptotest"
 	"time"
 
 	"github.com/jorgesanchez-e/localenvironment/apps/acme/internal/domain/certs"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const filePath string = "test.db"
 
-/*
-
-func setValues(load certificate, cert *certs.Cert) error {
-	if err := cert.SetCertificate(load.Certificate); err != nil {
-		return fmt.Errorf("sqlite: unable to set the certificate data, domain: %q, %w", cert.Domain(), err)
-	}
-
-	if err := cert.SetPrivateKey(load.PK); err != nil {
-		return fmt.Errorf("sqlite: unable to set the pk data, domain: %q, %w", cert.Domain(), err)
-	}
-
-	if err := cert.SetIssuerCertificate(load.Issuer); err != nil {
-		return fmt.Errorf("sqlite: unable to set the issuer data, domain: %q, %w", cert.Domain(), err)
-	}
-
-	if err := cert.SetCSR(load.CSR); err != nil {
-		return fmt.Errorf("sqlite: unable to set the csr data, domain: %q, %w", cert.Domain(), err)
-	}
-
-	return nil
-}
-*/
+var tnow = time.Now().UTC()
 
 func TestSetValues(t *testing.T) {
 	tnow := time.Now().UTC()
@@ -136,8 +118,6 @@ func TestSetValues(t *testing.T) {
 
 func TestOperations(t *testing.T) {
 	t.Run("save-error", func(t *testing.T) {
-		t.Parallel()
-
 		dir := t.TempDir()
 		fullpath := path.Join(dir, filePath)
 
@@ -160,8 +140,6 @@ func TestOperations(t *testing.T) {
 	})
 
 	t.Run("load-empty", func(t *testing.T) {
-		t.Parallel()
-
 		dir := t.TempDir()
 		fullpath := path.Join(dir, filePath)
 
@@ -201,8 +179,6 @@ func TestOperations(t *testing.T) {
 	})
 
 	t.Run("save-and-load-successfull", func(t *testing.T) {
-		t.Parallel()
-
 		dir := t.TempDir()
 		fullpath := path.Join(dir, filePath)
 
@@ -232,8 +208,256 @@ func TestOperations(t *testing.T) {
 	})
 }
 
+func Test_translate(t *testing.T) {
+	testCases := []struct {
+		name          string
+		cert          certificate
+		expectedCert  certs.Cert
+		expectedError error
+	}{
+		{
+			name:          "empty-domain",
+			cert:          certificate{},
+			expectedError: fmt.Errorf("sqlite: unable to translate certificate"),
+		},
+		{
+			name: "invalid-cert",
+			cert: certificate{
+				Domain:      "mydomain.io",
+				Certificate: generateTestPEMByType(t, "PRIVATE KEY", "mydomain.io"),
+			},
+			expectedError: fmt.Errorf("sqlite: unable to set certificate in translation for domain:%q", "mydomain.io"),
+		},
+		{
+			name: "invalid-pk",
+			cert: certificate{
+				Domain:      "mydomain.io",
+				Certificate: generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+				PK:          generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+			},
+			expectedError: fmt.Errorf("sqlite: unable to set private key in translation for domain:%q", "mydomain.io"),
+		},
+		{
+			name: "invalid-issuer",
+			cert: certificate{
+				Domain:      "mydomain.io",
+				Certificate: generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+				PK:          generateTestPEMByType(t, "PRIVATE KEY", "mydomain.io"),
+				Issuer:      generateTestPEMByType(t, "PRIVATE KEY", "mydomain.io"),
+			},
+			expectedError: fmt.Errorf("sqlite: unable to set issuer in translation for domain:%q", "mydomain.io"),
+		},
+		{
+			name: "invalid-csr",
+			cert: certificate{
+				Domain:      "mydomain.io",
+				Certificate: generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+				PK:          generateTestPEMByType(t, "PRIVATE KEY", "mydomain.io"),
+				Issuer:      generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+				CSR:         generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+			},
+			expectedError: fmt.Errorf("sqlite: unable to set csr in translation for domain:%q", "mydomain.io"),
+		},
+		{
+			name: "valid-cert",
+			cert: certificate{
+				Domain:      "mydomain.io",
+				Certificate: generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+				PK:          generateTestPEMByType(t, "PRIVATE KEY", "mydomain.io"),
+				Issuer:      generateTestPEMByType(t, "CERTIFICATE", "mydomain.io"),
+				CSR:         generateTestPEMByType(t, "CERTIFICATE REQUEST", "mydomain.io"),
+			},
+			expectedCert: func() certs.Cert {
+				c := certs.NewCert("mydomain.io")
+				require.NoError(t, c.SetCertificate(generateTestPEMByType(t, "CERTIFICATE", "mydomain.io")))
+				require.NoError(t, c.SetPrivateKey(generateTestPEMByType(t, "PRIVATE KEY", "mydomain.io")))
+				require.NoError(t, c.SetIssuerCertificate(generateTestPEMByType(t, "CERTIFICATE", "mydomain.io")))
+				require.NoError(t, c.SetCSR(generateTestPEMByType(t, "CERTIFICATE REQUEST", "mydomain.io")))
+				return *c
+			}(),
+		},
+	}
+
+	for _, tc := range testCases {
+		c := tc.cert
+		expectedCert := tc.expectedCert
+		expectedError := tc.expectedError
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := c.translate()
+			if expectedError == nil {
+				assert.NoError(t, err)
+				assert.Equal(t, c, expectedCert)
+			} else {
+				assert.ErrorContains(t, err, expectedError.Error())
+			}
+		})
+	}
+}
+
+func TestList(t *testing.T) {
+	testCases := []struct {
+		name           string
+		buildDriver    func(t *testing.T) *Driver
+		expectedResult []certs.Cert
+		excpectedError error
+	}{
+		{
+			name: "list-success",
+			buildDriver: func(t *testing.T) *Driver {
+				dir := t.TempDir()
+				fullpath := path.Join(dir, filePath)
+
+				ctx := context.Background()
+				driver, err := New(ctx, fullpath)
+				require.NoError(t, err)
+
+				cert1 := certs.NewCert("mydomain.io")
+				require.NoError(t, fillCert(t, cert1))
+				require.NoError(t, driver.Save(ctx, cert1))
+
+				cert2 := certs.NewCert("mydomain2.io")
+				require.NoError(t, fillCert(t, cert2))
+				require.NoError(t, driver.Save(ctx, cert2))
+
+				return driver
+			},
+			expectedResult: func(t *testing.T) []certs.Cert {
+				cert1 := certs.NewCert("mydomain.io")
+				require.NoError(t, fillCert(t, cert1))
+
+				cert2 := certs.NewCert("mydomain2.io")
+				require.NoError(t, fillCert(t, cert2))
+
+				return []certs.Cert{*cert1, *cert2}
+			}(t),
+			excpectedError: nil,
+		},
+		{
+			name: "list-no-rows",
+			buildDriver: func(t *testing.T) *Driver {
+				dir := t.TempDir()
+				fullpath := path.Join(dir, filePath)
+
+				ctx := context.Background()
+				driver, err := New(ctx, fullpath)
+				require.NoError(t, err)
+
+				return driver
+			},
+			expectedResult: []certs.Cert{},
+			excpectedError: nil,
+		},
+		{
+			name: "list-query-error",
+			buildDriver: func(t *testing.T) *Driver {
+				dir := t.TempDir()
+				fullpath := path.Join(dir, filePath)
+
+				ctx := context.Background()
+				driver, err := New(ctx, fullpath)
+				require.NoError(t, err)
+
+				_, err = driver.db.Exec("drop table certs")
+				require.NoError(t, err)
+
+				return driver
+			},
+			expectedResult: nil,
+			excpectedError: fmt.Errorf("sqlite: unable to list certificates, error:\"SQL logic error: no such table: certs (1)\""),
+		},
+		{
+			name: "list-translate-error",
+			buildDriver: func(t *testing.T) *Driver {
+				dir := t.TempDir()
+				fullpath := path.Join(dir, filePath)
+
+				ctx := context.Background()
+				driver, err := New(ctx, fullpath)
+				require.NoError(t, err)
+
+				c := certs.NewCert("mydomain.io")
+				require.NoError(t, c.SetCertificate(generateTestPEMByType(t, "CERTIFICATE", c.Domain())))
+				require.NoError(t, c.SetPrivateKey(generateTestPEMByType(t, "PRIVATE KEY", c.Domain())))
+				require.NoError(t, c.SetIssuerCertificate(generateTestPEMByType(t, "CERTIFICATE", c.Domain())))
+				require.NoError(t, c.SetCSR(generateTestPEMByType(t, "CERTIFICATE REQUEST", c.Domain())))
+
+				_, err = driver.db.Exec("INSERT INTO certs (domain, certificate, private_key, issuer_certificate, csr, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+					c.Domain(),
+					c.Certificate(),
+					c.PrivateKey(),
+					c.Issuer(),
+					[]byte("invalid-csr"),
+					tnow,
+				)
+				require.NoError(t, err)
+
+				return driver
+			},
+			expectedResult: nil,
+			excpectedError: fmt.Errorf("sqlite: unable to set csr in translation for domain:%q", "mydomain.io"),
+		},
+		{
+			name: "list-rows-error",
+			buildDriver: func(t *testing.T) *Driver {
+				dir := t.TempDir()
+				fullpath := path.Join(dir, filePath)
+
+				ctx := context.Background()
+				driver, err := New(ctx, fullpath)
+				require.NoError(t, err)
+
+				// Two valid certs: the first row must scan and translate fine.
+				for _, domain := range []string{"a.io", "b.io"} {
+					c := certs.NewCert(domain)
+					require.NoError(t, fillCert(t, c))
+					require.NoError(t, driver.Save(ctx, c))
+				}
+
+				// Replace the table with a view that fails at runtime on the 2nd row.
+				_, err = driver.db.Exec(`ALTER TABLE certs RENAME TO certs_data`)
+				require.NoError(t, err)
+
+				_, err = driver.db.Exec(`
+			CREATE VIEW certs AS
+			SELECT domain, certificate, private_key, issuer_certificate,
+			       CASE WHEN domain = 'b.io'
+			            THEN abs(-9223372036854775807 - 1) -- integer overflow
+			            ELSE csr END AS csr
+			FROM certs_data`)
+				require.NoError(t, err)
+
+				return driver
+			},
+			expectedResult: nil,
+			excpectedError: fmt.Errorf("sqlite: unable to iterate over certificates"),
+		},
+	}
+
+	for _, tc := range testCases {
+		expectedError := tc.excpectedError
+		expectedResult := tc.expectedResult
+
+		t.Run(tc.name, func(t *testing.T) {
+			driver := tc.buildDriver(t)
+			defer driver.db.Close()
+
+			ctx := context.Background()
+			certs, err := driver.List(ctx)
+
+			if expectedError == nil {
+				assert.NoError(t, err)
+				assert.Equal(t, certs, expectedResult)
+			} else {
+				assert.ErrorContains(t, err, expectedError.Error())
+			}
+		})
+	}
+}
+
 func generateTestPEMByType(t *testing.T, blockType string, domain string) []byte {
 	t.Helper()
+
+	cryptotest.SetGlobalRandom(t, uint64(1))
 
 	priv, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -245,8 +469,8 @@ func generateTestPEMByType(t *testing.T, blockType string, domain string) []byte
 		tpl := &x509.Certificate{
 			SerialNumber: big.NewInt(1),
 			Subject:      pkix.Name{CommonName: domain},
-			NotBefore:    time.Now().Add(-time.Hour),
-			NotAfter:     time.Now().Add(time.Hour),
+			NotBefore:    tnow.Add(-time.Hour),
+			NotAfter:     tnow.Add(time.Hour),
 			DNSNames:     []string{domain},
 		}
 

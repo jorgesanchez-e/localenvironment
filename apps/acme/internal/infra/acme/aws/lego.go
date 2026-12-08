@@ -3,6 +3,7 @@ package aws
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/go-acme/lego/v5/acme"
 	"github.com/go-acme/lego/v5/certificate"
@@ -12,6 +13,14 @@ import (
 	"github.com/go-acme/lego/v5/registration"
 )
 
+var (
+	caDirProduction = "https://acme-v02.api.letsencrypt.org/directory"
+	caDirStaging    = "https://acme-staging-v02.api.letsencrypt.org/directory"
+
+	// legoHTTPClient replaces lego's default HTTP client when not nil (tests).
+	legoHTTPClient *http.Client
+)
+
 type legoClient struct {
 	client *lego.Client
 }
@@ -19,9 +28,14 @@ type legoClient struct {
 func legoClientBuilder(user *acmeUser) func() (acmeClient, error) {
 	return func() (acmeClient, error) {
 		cfg := lego.NewConfig(user)
-		cfg.CADirURL = "https://acme-v02.api.letsencrypt.org/directory"
+
+		if legoHTTPClient != nil {
+			cfg.HTTPClient = legoHTTPClient
+		}
+
+		cfg.CADirURL = caDirProduction
 		if staging {
-			cfg.CADirURL = "https://acme-staging-v02.api.letsencrypt.org/directory"
+			cfg.CADirURL = caDirStaging
 		}
 
 		client, err := lego.NewClient(cfg)

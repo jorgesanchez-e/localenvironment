@@ -88,7 +88,7 @@ func (s *Server) Run(ctx context.Context, ln net.Listener) <-chan struct{} {
 		return baseContext
 	}
 
-	chanErr := make(chan error)
+	chanErr := make(chan error, 1)
 	go func() {
 		chanErr <- s.httpServer.Serve(ln)
 	}()
@@ -99,7 +99,7 @@ func (s *Server) Run(ctx context.Context, ln net.Listener) <-chan struct{} {
 
 		select {
 		case <-ctx.Done():
-			log.Errorf("http: main process canceled")
+			log.Info("http: main process canceled")
 		case err := <-chanErr:
 			log.Errorf("http: server stopped unexpectedly, error:%q", err)
 		}

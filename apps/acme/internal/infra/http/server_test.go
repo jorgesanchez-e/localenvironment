@@ -9,14 +9,20 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"io"
 	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"testing/cryptotest"
 	"time"
 
 	"github.com/jorgesanchez-e/localenvironment/apps/acme/internal/domain/certs"
+
+	log "github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -119,7 +125,7 @@ func TestListEndpoint(t *testing.T) {
 			path:             "/api/v1/certificates",
 			expectedHTTPCode: http.StatusOK,
 			expectedResponse: fmt.Sprintf(
-				"{\"certificate_list\":[{\"domain\":\"www.myawesomedomain.net\",\"noafter\":\"%s\",\"created_at\":\"%s\"}]}",
+				"{\"certificate_list\":[{\"domain\":\"www.myawesomedomain.net\",\"not_after\":\"%s\",\"not_before\":\"%s\"}]}",
 				tnow.Add(-24*time.Hour).UTC().Format(time.RFC3339),
 				tnow.Add(-48*time.Hour).UTC().Format(time.RFC3339),
 			),
@@ -288,5 +294,206 @@ func newTestingCertData(t *testing.T, p CertParams) map[string][]byte {
 			Type:  "CERTIFICATE REQUEST",
 			Bytes: csrDER,
 		}),
+	}
+}
+
+type mockListener struct {
+	releaseConn chan struct{}
+	isAccepting chan struct{}
+
+	err      error
+	closeErr error
+
+	acceptOnce  sync.Once
+	releaseOnce sync.Once
+}
+
+func (ml *mockListener) release() {
+	ml.releaseOnce.Do(func() {
+		close(ml.releaseConn)
+	})
+}
+
+func (ml *mockListener) Accept() (net.Conn, error) {
+	ml.acceptOnce.Do(func() { close(ml.isAccepting) })
+	<-ml.releaseConn
+	return nil, ml.err
+}
+
+func (ml *mockListener) Close() error {
+	ml.release()
+	return ml.closeErr
+}
+
+func (ml *mockListener) Addr() net.Addr {
+	return nil
+}
+
+func TestRun(t *testing.T) {
+	testCases := []struct {
+		name         string
+		level        log.Level
+		repository   Repository
+		logicBuilder func(context.CancelFunc) (func() net.Listener, func())
+		expectedLogs []testLog
+	}{
+		{
+			name:       "server-unexpeced-stop",
+			level:      log.DebugLevel,
+			repository: &mockRepository{},
+			logicBuilder: func(cancel context.CancelFunc) (func() net.Listener, func()) {
+				signal := make(chan struct{})
+				isAccepting := make(chan struct{})
+
+				ml := &mockListener{
+					releaseConn: signal,
+					isAccepting: isAccepting,
+					err:         errors.New("listener-error"),
+				}
+
+				funcListener := func() net.Listener {
+					return ml
+				}
+
+				funcCoordinator := func() {
+					<-isAccepting
+					ml.release()
+				}
+
+				return funcListener, funcCoordinator
+			},
+			expectedLogs: []testLog{
+				{level: log.ErrorLevel, msg: `http: server stopped unexpectedly, error:"listener-error"`},
+				{level: log.InfoLevel, msg: `http: trying to shutdown the server`},
+				{level: log.InfoLevel, msg: `http: server stopped`},
+			},
+		},
+		{
+			name:       "main-process-canceled",
+			level:      log.DebugLevel,
+			repository: &mockRepository{},
+			logicBuilder: func(cancel context.CancelFunc) (func() net.Listener, func()) {
+				signal := make(chan struct{})
+				isAccepting := make(chan struct{})
+
+				funcListener := func() net.Listener {
+					return &mockListener{
+						releaseConn: signal,
+						isAccepting: isAccepting,
+						err:         net.ErrClosed,
+					}
+				}
+
+				funcCoordinator := func() {
+					<-isAccepting
+					cancel()
+				}
+
+				return funcListener, funcCoordinator
+			},
+			expectedLogs: []testLog{
+				{level: log.InfoLevel, msg: `http: main process canceled`},
+				{level: log.InfoLevel, msg: `http: trying to shutdown the server`},
+				{level: log.InfoLevel, msg: `http: server stopped`},
+			},
+		},
+		{
+			name:       "shutdown-error",
+			level:      log.DebugLevel,
+			repository: &mockRepository{},
+			logicBuilder: func(cancel context.CancelFunc) (func() net.Listener, func()) {
+				signal := make(chan struct{})
+				isAccepting := make(chan struct{})
+
+				funcListener := func() net.Listener {
+					return &mockListener{
+						isAccepting: isAccepting,
+						releaseConn: signal,
+						err:         net.ErrClosed,
+						closeErr:    errors.New("close-error"),
+					}
+				}
+
+				funcCoordinator := func() {
+					<-isAccepting
+					cancel()
+				}
+
+				return funcListener, funcCoordinator
+			},
+			expectedLogs: []testLog{
+				{level: log.InfoLevel, msg: `http: main process canceled`},
+				{level: log.InfoLevel, msg: `http: trying to shutdown the server`},
+				{level: log.ErrorLevel, msg: `http: shutdown error:"close-error", forcing close server`},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		level := tc.level
+		repo := tc.repository
+		expectedLogs := tc.expectedLogs
+		buildLogic := tc.logicBuilder
+
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			hook := captureLogs(t, level)
+
+			buildLister, coordinator := buildLogic(cancel)
+
+			ln := buildLister()
+			s := New(repo)
+			ssignal := s.Run(ctx, ln)
+
+			go coordinator()
+
+			<-ssignal
+
+			assertLogged(t, hook, expectedLogs)
+		})
+	}
+}
+
+// UNIT TESTS HELPERS
+type testLog struct {
+	level log.Level
+	msg   string
+}
+
+func captureLogs(t *testing.T, level log.Level) *logtest.Hook {
+	t.Helper()
+
+	logger := log.StandardLogger()
+	prevLevel, out := logger.GetLevel(), logger.Out
+	hooks := logger.ReplaceHooks(make(log.LevelHooks))
+
+	log.SetLevel(level) // the default, Info, drops Debug entries
+	log.SetOutput(io.Discard)
+	hook := logtest.NewGlobal()
+
+	t.Cleanup(func() {
+		logger.ReplaceHooks(hooks)
+		log.SetLevel(prevLevel)
+		log.SetOutput(out)
+	})
+
+	return hook
+}
+
+func assertLogged(t *testing.T, hook *logtest.Hook, logs []testLog) {
+	t.Helper()
+
+	if len(hook.Entries) != len(logs) {
+		assert.Failf(t, "number of logs different", "actual:%d, expected:%d", len(hook.Entries), len(logs))
+	}
+
+	for i := 0; i < len(logs); i++ {
+		if hook.Entries[i].Message != logs[i].msg {
+			assert.Failf(t, "log missmatch", "actual=[%s] expected=[%s]", hook.Entries[i].Message, logs[i].msg)
+		}
+
+		if hook.Entries[i].Level != logs[i].level {
+			assert.Failf(t, "log level missmatch", "actual=[%s] expected=[%s]", hook.Entries[i].Level, logs[i].level)
+		}
 	}
 }
