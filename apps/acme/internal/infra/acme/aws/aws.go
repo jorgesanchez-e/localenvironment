@@ -83,6 +83,10 @@ func New(ctx context.Context, cnf Configurator) (*Driver, error) {
 		copy(driver.awsAccounts[index].Zones, acct.Zones)
 	}
 
+	if config.Environment != "testing" {
+		staging = false
+	}
+
 	tempClient, err := newClientBuilder(&driver.user)()
 	if err != nil {
 		return nil, fmt.Errorf("%w, unable to create temporary client, error:%q", ErrAcmeLegoClient, err)
@@ -99,10 +103,6 @@ func New(ctx context.Context, cnf Configurator) (*Driver, error) {
 		key:     primaryKey,
 	}
 	driver.clientBuilder = newClientBuilder(&driver.user)
-
-	if config.Environment != "testing" {
-		staging = false
-	}
 
 	return driver, nil
 }
